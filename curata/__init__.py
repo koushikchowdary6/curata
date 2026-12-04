@@ -1,0 +1,1 @@
+"""Personal recruiting email assistant."""
