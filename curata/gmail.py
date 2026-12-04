@@ -31,9 +31,16 @@ def fixture():
     return os.environ.get("CURATA_MODE", "fixture") == "fixture"
 
 
-def example():
-    return dict(thread="demo1", recipient="recruiter@example.invalid", subject="Interview availability",
-                parent="<demo1@example.invalid>", snippet="Please reply with your availability.")
+def fixture_inbox():
+    messages = [
+        ("demo1", "recruiter", "Interview availability", "Please reply with your availability."),
+        ("demo2", "applications", "Application update", "Your application is under review."),
+        ("demo3", "hiring", "Application decision", "We have decided to move forward with another candidate."),
+        ("demo4", "scheduling", "Interview follow-up", "Please confirm the time we discussed."),
+    ]
+    return [dict(thread=key, recipient=sender + "@example.invalid", subject=subject,
+                 parent=f"<{key}@example.invalid>", snippet=snippet)
+            for key, sender, subject, snippet in messages]
 
 
 def selected(msg):
@@ -49,7 +56,7 @@ def search() -> str:
     start, end = [int(datetime.combine(d, datetime.min.time()).timestamp())
                   for d in (today, today + timedelta(days=1))]
     if fixture():
-        rows = [example()]
+        rows = fixture_inbox()
     else:
         params = dict(q=f"in:inbox after:{start-1} before:{end}", maxResults=100)
         rows = []
@@ -73,9 +80,9 @@ def thread(key: str) -> str:
     if not re.fullmatch("[a-zA-Z0-9_-]+", key):
         raise ValueError("Invalid thread")
     if fixture():
-        if key != "demo1":
+        row = next((msg for msg in fixture_inbox() if msg["thread"] == key), None)
+        if row is None:
             raise ValueError("Unknown fixture thread")
-        row = example()
     else:
         msg = api("threads/" + key, {"format": "metadata"})["messages"][-1]
         if "SENT" in msg.get("labelIds", []):
