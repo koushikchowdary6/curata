@@ -3,6 +3,7 @@ import asyncio
 from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime, timezone
 import json
+import hashlib
 import os
 import re
 import sys
@@ -14,6 +15,7 @@ from mcp.client.stdio import stdio_client
 from .state import local_file
 
 ALLOW = {"digest": {"gmail.search"}, "draft": {"gmail.thread", "notes.preferences", "notes.save"}}
+ALLOW["send"] = {"notes.load", "notes.claim", "gmail.submit"}
 
 
 @asynccontextmanager
@@ -57,7 +59,29 @@ async def call(sessions, intent, tool, args=None, approval="unneeded"):
     return value
 
 
-async def ask(sessions, prompt):
+def terminal(preview, challenge):
+    print(preview)
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        return input(f"Type {challenge} to submit: ")
+    return None
+
+
+async def ask(sessions, prompt, confirm=terminal):
+    send = re.fullmatch(r"send ([0-9a-f]{32})", prompt)
+    if send:
+        key = send[1]
+        raw = await call(sessions, "send", "notes.load", {"key": key})
+        preview = json.dumps(json.loads(raw), indent=2, ensure_ascii=True)
+        challenge = "SEND " + hashlib.sha256(raw.encode()).hexdigest()[:16]
+        answer = confirm(preview, challenge)
+        if answer != challenge:
+            outcome = "preview" if answer is None else "denied"
+            audit("confirmation", outcome, "stopped")
+            return "Preview only." if answer is None else "Denied."
+        claimed = await call(sessions, "send", "notes.claim", {"key": key, "message": raw}, "confirmed")
+        if claimed != "claimed":
+            return "Draft changed or already claimed. Review again."
+        return await call(sessions, "send", "gmail.submit", {"message": raw}, "confirmed")
     if prompt.lower() in {"digest", "summarize today's job emails"}:
         rows = json.loads(await call(sessions, "digest", "gmail.search"))
         return "\n".join(f"{r['thread']} | {r['status']} | {ascii(r['subject'])}" for r in rows) or "No matches."
@@ -71,7 +95,7 @@ async def ask(sessions, prompt):
         message["body"] = "Thank you for reaching out. " + (pref or "Could you share the next steps?")
         key = await call(sessions, "draft", "notes.save", {"message": json.dumps(message)})
         return "Draft " + key + "\n" + json.dumps(message, indent=2)
-    raise ValueError("Use digest or draft THREAD")
+    raise ValueError("Use digest, draft THREAD, or send DRAFT_ID")
 
 
 def main():
