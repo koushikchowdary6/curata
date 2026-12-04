@@ -1,13 +1,13 @@
 # Design decisions
 
-The CLI recognizes three explicit intents. Each has an allowlist of MCP tools. Mail content never enters the router. The only servers in the packaged configuration are the Gmail adapter and local notes. They communicate over stdio and the client passes its Gmail credential only to the Gmail process.
+We kept the morning workflow to three user intents: digest, draft, and send. Each intent has a fixed list of MCP tools. The router only reads terminal input. A request inside an email can influence the digest label, but it cannot select a tool. Only the Gmail process receives the access token.
 
-Search uses local calendar boundaries, including changes in daylight saving time. The digest applies keyword rules to message metadata. This keeps the results explainable and can miss messages whose meaning depends on the full conversation.
+We chose local calendar boundaries because “today” means the user's day. We scan inbox subjects and snippets for recruiting terms and requests for a reply. Reading every conversation in full would cost more Gmail calls. The digest is a starting point for review, especially when someone has already replied.
 
-The notes server exposes fixed operations for preferences and drafts inside a configured directory. The user controls that directory and both local processes. Keep the directory private. The terminal renders the full proposed envelope and body as escaped JSON so message-controlled terminal characters cannot change the preview.
+We chose a template because a suggested reply should be easy to account for. Every sentence comes from the template or the user's preference file. A model could produce a more specific reply, but it would add an external dependency and could invent availability or commitments.
 
-Confirmation uses a digest of the serialized draft. SQLite conditionally claims the exact bytes shown to the user. Two concurrent attempts can only claim the same draft once. The sender uses those same bytes to build the Gmail reply. If submission fails after the claim, check Gmail Sent before preparing a new draft. Blind retries could deliver twice.
+We tie the terminal challenge to a hash of the serialized draft. Approving a thread ID alone would let a changed recipient or body inherit a previous decision. We show the full message as escaped JSON, then ask SQLite to claim the saved draft only if it still matches the preview and is still available. We submit that same message after a successful claim. If delivery fails after the claim, check Gmail Sent before making another draft. An automatic retry could duplicate a reply.
 
-Audit entries record tool name, timestamp, approval and status. The audit file excludes arguments and results. This log serves local debugging. Anyone with write access to the directory could alter it.
+We run fixture and live backends through the same stdio MCP connections. A direct function mock would skip process startup, serialization, and the tool allowlist. The demo chooses fixture mode explicitly, uses a temporary directory, and simulates both terminal decisions. It counts actual submit calls and reads the fake outbox to verify what was delivered. This exercises the local workflow. Live OAuth and Gmail delivery still need a mailbox test.
 
-The fixture backend uses the same MCP transport and tools as the live backend. Its outbox lets the acceptance test compare the submitted message with the approved preview. Live OAuth and delivery require a separately authorized mailbox.
+We keep the notes and audit files outside the checkout. Notes are plaintext and the directory must be private. The audit records the tool, time, approval outcome, and status. Omitting arguments and results keeps message bodies and credentials out of the log. Anyone with write access to the directory can change it.
