@@ -17,10 +17,10 @@ Installation downloads dependencies. After installation, the demo runs offline. 
 **Fixture-backed output, excerpt**
 
 ```text
-demo1 | needs response | 'Interview availability'
-demo2 | review | 'Application update'
-demo3 | review | 'Application decision'
-demo4 | needs response | 'Interview follow-up'
+demo1 | interview invite | needs response | 'Interview availability'
+demo2 | application update | review | 'Application update'
+demo3 | rejection | review | 'Application decision'
+demo4 | follow-up | needs response | 'Interview follow-up'
 
 Approval preview
 {
@@ -28,7 +28,7 @@ Approval preview
   "recipient": "recruiter@example.invalid",
   "subject": "Interview availability",
   "parent": "<demo1@example.invalid>",
-  "body": "Thank you for reaching out. Could you share the next steps?"
+  "body": "Thanks for inviting me to interview. Could you send a few time slots and the time zone so I can confirm which works for me?"
 }
 Send calls after denial: 0
 Send calls after confirmation: 1 (exact message verified)
@@ -54,10 +54,10 @@ flowchart LR
 
 ## Demo script
 
-1. These four fake emails cover an invite, an update, a rejection, and a follow-up.
-2. Curata flags the invite and follow-up because both ask for a response.
-3. Here’s the interview reply, including the recipient, thread, subject, and full text.
-4. The first simulated decision is no. The audit shows zero send calls.
-5. The second is yes. We check the one message in the fake outbox against the preview.
+1. This is a fixture inbox with an invite, an update, a rejection, and a follow-up.
+2. The invite asks for availability, and the follow-up asks for confirmation. Both need a response.
+3. The interview template asks for times and a time zone. I can review the whole reply before it goes out.
+4. The demo declines the first preview. The audit shows zero send calls.
+5. Then it confirms the draft and checks the one message in the fixture outbox against that preview.
 
 [Gmail setup](docs/GMAIL.md) · [Design decisions](docs/DESIGN.md)
