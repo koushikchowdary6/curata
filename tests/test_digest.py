@@ -8,10 +8,10 @@ def test_digest_and_draft(tmp_path, monkeypatch):
     async def run():
         async with connect() as sessions:
             assert (await ask(sessions, "digest")).splitlines() == [
-                "demo1 | needs response | 'Interview availability'",
-                "demo2 | review | 'Application update'",
-                "demo3 | review | 'Application decision'",
-                "demo4 | needs response | 'Interview follow-up'",
+                "demo1 | interview invite | needs response | 'Interview availability'",
+                "demo2 | application update | review | 'Application update'",
+                "demo3 | rejection | review | 'Application decision'",
+                "demo4 | follow-up | needs response | 'Interview follow-up'",
             ]
             assert "recruiter@example.invalid" in await ask(sessions, "draft demo1")
     asyncio.run(run())

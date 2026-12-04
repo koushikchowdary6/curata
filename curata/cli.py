@@ -84,7 +84,8 @@ async def ask(sessions, prompt, confirm=terminal):
         return await call(sessions, "send", "gmail.submit", {"message": raw}, "confirmed")
     if prompt.lower() in {"digest", "summarize today's job emails"}:
         rows = json.loads(await call(sessions, "digest", "gmail.search"))
-        return "\n".join(f"{r['thread']} | {r['status']} | {ascii(r['subject'])}" for r in rows) or "No matches."
+        return "\n".join(f"{r['thread']} | {r['kind']} | {r['status']} | {ascii(r['subject'])}"
+                         for r in rows) or "No matches."
     match = re.fullmatch(r"draft ([\w-]+)", prompt)
     if match:
         row = json.loads(await call(sessions, "draft", "gmail.thread", {"key": match[1]}))

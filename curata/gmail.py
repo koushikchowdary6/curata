@@ -43,6 +43,20 @@ def fixture_inbox():
             for key, sender, subject, snippet in messages]
 
 
+def message_type(row):
+    subject = row["subject"].lower()
+    text = subject + " " + row["snippet"].lower()
+    if "another candidate" in text or "not moving forward" in text:
+        return "rejection"
+    if "follow-up" in subject:
+        return "follow-up"
+    if "interview" in subject and "availability" in text:
+        return "interview invite"
+    if "application update" in subject:
+        return "application update"
+    return "recruiting email"
+
+
 def selected(msg):
     headers = {h["name"].lower(): h["value"] for h in msg["payload"]["headers"]}
     return dict(thread=msg["threadId"], recipient=parseaddr(headers.get("from", ""))[1],
@@ -69,7 +83,7 @@ def search() -> str:
             if not page.get("nextPageToken"):
                 break
             params["pageToken"] = page["nextPageToken"]
-    digest = [dict(thread=r["thread"], subject=r["subject"],
+    digest = [dict(thread=r["thread"], subject=r["subject"], kind=message_type(r),
                    status="needs response" if ACTION.search(r["subject"]+" "+r["snippet"]) else "review")
               for r in rows if JOB.search(r["subject"]+" "+r["snippet"])]
     return json.dumps(digest)
