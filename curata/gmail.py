@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from mcp.server.fastmcp import FastMCP
 from .state import local_file
 
-app = FastMCP("gmail")
+app = FastMCP("gmail", log_level="WARNING")
 JOB = re.compile(r"interview|recruit|application|job opening", re.I)
 ACTION = re.compile(r"availability|please (?:reply|confirm)|are you available", re.I)
 

@@ -3,7 +3,7 @@ import uuid
 from mcp.server.fastmcp import FastMCP
 from .state import local_file
 
-app = FastMCP("notes")
+app = FastMCP("notes", log_level="WARNING")
 
 
 def db():
