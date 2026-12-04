@@ -11,5 +11,11 @@ dependencies = ["mcp>=1.12,<2"]
 [project.scripts]
 curata = "curata.cli:main"
 
+[project.optional-dependencies]
+demo = ["pytest>=8,<10"]
+
+[tool.setuptools]
+packages = ["curata"]
+
 [tool.setuptools.package-data]
 curata = ["servers.toml"]
