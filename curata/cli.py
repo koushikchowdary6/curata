@@ -100,9 +100,14 @@ async def ask(sessions, prompt, confirm=terminal):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["ask"])
-    parser.add_argument("prompt")
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("ask").add_argument("prompt")
+    actions.add_parser("demo")
     args = parser.parse_args()
+    if args.action == "demo":
+        from .demo import demo
+        asyncio.run(demo())
+        return
     async def run():
         async with connect() as sessions:
             print(await ask(sessions, args.prompt))
