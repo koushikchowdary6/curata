@@ -1,0 +1,12 @@
+import asyncio
+from curata.cli import ask, connect
+
+
+def test_digest_and_draft(tmp_path, monkeypatch):
+    monkeypatch.setenv("CURATA_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("CURATA_MODE", "fixture")
+    async def run():
+        async with connect() as sessions:
+            assert "needs response" in await ask(sessions, "digest")
+            assert "recruiter@example.invalid" in await ask(sessions, "draft demo1")
+    asyncio.run(run())
