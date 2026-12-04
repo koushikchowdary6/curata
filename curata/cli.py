@@ -93,7 +93,12 @@ async def ask(sessions, prompt, confirm=terminal):
         if not row["parent"] or not row["recipient"]:
             raise ValueError("Missing reply headers")
         message = {k: row[k] for k in ("thread", "recipient", "subject", "parent")}
-        message["body"] = "Thank you for reaching out. " + (pref or "Could you share the next steps?")
+        if row["kind"] == "interview invite":
+            message["body"] = "Thanks for inviting me to interview. " + (
+                pref or "Could you send a few time slots and the time zone so I can confirm which works for me?"
+            )
+        else:
+            message["body"] = "Thank you for reaching out. " + (pref or "Could you share the next steps?")
         key = await call(sessions, "draft", "notes.save", {"message": json.dumps(message)})
         return "Draft " + key + "\n" + json.dumps(message, indent=2)
     raise ValueError("Use digest, draft THREAD, or send DRAFT_ID")

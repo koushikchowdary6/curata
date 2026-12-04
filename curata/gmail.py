@@ -102,7 +102,7 @@ def thread(key: str) -> str:
         if "SENT" in msg.get("labelIds", []):
             raise ValueError("You already replied")
         row = selected(msg)
-    return json.dumps(row)
+    return json.dumps({**row, "kind": message_type(row)})
 
 
 @app.tool()

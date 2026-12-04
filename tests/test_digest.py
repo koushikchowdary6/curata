@@ -13,5 +13,9 @@ def test_digest_and_draft(tmp_path, monkeypatch):
                 "demo3 | rejection | review | 'Application decision'",
                 "demo4 | follow-up | needs response | 'Interview follow-up'",
             ]
-            assert "recruiter@example.invalid" in await ask(sessions, "draft demo1")
+            invite = await ask(sessions, "draft demo1")
+            assert "recruiter@example.invalid" in invite
+            assert "Could you send a few time slots and the time zone" in invite
+            update = await ask(sessions, "draft demo2")
+            assert "Could you share the next steps?" in update
     asyncio.run(run())
